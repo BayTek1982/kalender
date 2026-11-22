@@ -1,5 +1,5 @@
 // Kalender: funktioniert auch ohne Internet (zuerst Netz, sonst gespeicherte Kopie)
-const NAME = "kalender-v3";
+const NAME = "kalender-v4";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then(c => c.addAll(["./", "manifest.webmanifest", "icons/icon-192.png"]).catch(() => {}))); });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
