@@ -6,17 +6,35 @@
 <title>Kalender</title>
 <meta name="theme-color" content="#05080d">
 <script>
-/* Darstellung (Kompass Dark): "dunkel" (Standard), "hell" oder "auto" (wie das Gerät) */
+/* Darstellung (wie Coin-Scanner/Live-Chart): Auto, Hell, Dunkel, Mitternacht, Grau, Schwarz, Sepia,
+   dazu Helligkeit (-30 … +30) und Akzentfarbe. Gespeichert auf diesem Gerät ("kalenderThema", "kalenderAnzeige"). */
 (function(){
-  var w="dunkel"; try{ w=localStorage.getItem("kalenderThema")||"dunkel"; }catch(e){}
+  var P={
+    mitternacht:{d:1,bg:"#0a1230",surface:"#111b40",panel:"#0d1638",line:"#22305e",ink:"#e3e9ff",mut:"#8f9cc8"},
+    grau:{d:1,bg:"#1c1d20",surface:"#26282c",panel:"#212326",line:"#36383d",ink:"#e9e9ea",mut:"#9a9ca3"},
+    schwarz:{d:1,bg:"#000000",surface:"#0f0f12",panel:"#08080a",line:"#222228",ink:"#f2f2f2",mut:"#8c8c94"},
+    sepia:{d:0,bg:"#f5eedf",surface:"#fbf6ea",panel:"#efe6d2",line:"#ddd2bb",ink:"#2b2418",mut:"#6f6450"}
+  };
+  var B={dark:{bg:"#05080d",surface:"#0f1620",panel:"#0b1118",line:"#1b2532"},light:{bg:"#f3f5f9",surface:"#ffffff",panel:"#eef2f7",line:"#dde3ec"}};
+  var A={gold:["#f5c542","#946200"],blau:["#4c9aff","#1a66c9"],gruen:["#1fcf8f","#087f5b"],lila:["#b388ff","#7445cc"],orange:["#ff9f43","#b45000"],rot:["#f0605d","#c62f2c"]};
+  var w="dunkel",z={br:0,ak:"gold"};
+  try{ w=localStorage.getItem("kalenderThema")||"dunkel"; z=Object.assign(z,JSON.parse(localStorage.getItem("kalenderAnzeige")||"{}")); }catch(e){}
   var mq=window.matchMedia&&matchMedia("(prefers-color-scheme: light)");
-  window.__thema={ wahl:w, setzen:function(neu){
-    if(neu){ this.wahl=neu; try{ localStorage.setItem("kalenderThema",neu); }catch(e){} }
-    var hell=this.wahl==="hell"||(this.wahl==="auto"&&mq&&mq.matches);
-    document.documentElement.setAttribute("data-theme",hell?"light":"dark");
-    var m=document.querySelector('meta[name=theme-color]'); if(m) m.content=hell?"#f3f5f9":"#05080d";
-    if(window.__themaZeigen) window.__themaZeigen();
-  }};
+  function hx(h){var n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
+  function sh(h,f){if(!f)return h;return"#"+hx(h).map(function(v){v=f>0?v+(255-v)*f:v*(1+f);return Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")}).join("")}
+  window.__thema={ wahl:w, anzeige:z, THEMEN:[["auto","◐ Auto"],["hell","☀ Hell"],["dunkel","☾ Dunkel"],["mitternacht","🌌 Mitternacht"],["grau","🌫️ Grau"],["schwarz","⚫ Schwarz"],["sepia","📜 Sepia"]], AKZENTE:A, VOR:P,
+    setzen:function(neu){
+      if(neu){ this.wahl=neu; try{ localStorage.setItem("kalenderThema",neu); }catch(e){} }
+      try{ localStorage.setItem("kalenderAnzeige",JSON.stringify(this.anzeige)); }catch(e){}
+      var p=P[this.wahl], hell=p?!p.d:(this.wahl==="hell"||(this.wahl==="auto"&&mq&&mq.matches));
+      var r=document.documentElement, st=r.style; r.setAttribute("data-theme",hell?"light":"dark");
+      var b=B[hell?"light":"dark"], f=(+this.anzeige.br||0)/100;
+      ["bg","surface","panel","line"].forEach(function(k){ var v=(p&&p[k])||((f)?b[k]:""); if(v) st.setProperty("--"+k,sh(v,f)); else st.removeProperty("--"+k); });
+      if(p){ st.setProperty("--ink",p.ink); st.setProperty("--ink-muted",p.mut); st.setProperty("--ink-soft",p.ink); } else { st.removeProperty("--ink"); st.removeProperty("--ink-muted"); st.removeProperty("--ink-soft"); }
+      var a=A[this.anzeige.ak]; if(a&&this.anzeige.ak!=="gold") st.setProperty("--gold",a[hell?1:0]); else st.removeProperty("--gold");
+      var m=document.querySelector('meta[name=theme-color]'); if(m) m.content=(p&&p.bg)||b.bg;
+      if(window.__themaZeigen) window.__themaZeigen();
+    }};
   window.__thema.setzen();
   if(mq&&mq.addEventListener) mq.addEventListener("change",function(){ window.__thema.setzen(); });
 })();
@@ -276,6 +294,28 @@
   @keyframes rein-r{from{opacity:.2;transform:translateX(-40px)}to{opacity:1;transform:none}}
   .rein-l{animation:rein-l .22s ease-out}.rein-r{animation:rein-r .22s ease-out}
   #gitter,#wocheSicht,#jahrWrap{touch-action:pan-y}
+  .mikWrap{position:relative;display:block;width:100%}
+  .mikWrap>input,.mikWrap>textarea{padding-right:52px}
+  .mik{position:absolute;right:6px;top:6px;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:18px;display:grid;place-items:center;line-height:1;z-index:2}
+  .mik.an{background:var(--red);border-color:var(--red);color:#fff;animation:mikPuls 1.2s infinite}
+  .mik.pause{background:var(--gold);border-color:var(--gold);color:#000}
+  @keyframes mikPuls{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 60%,transparent)}50%{box-shadow:0 0 0 8px transparent}}
+  #mikLeiste{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:50;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px #0008;max-width:620px;margin:0 auto}
+  #mikLeiste[hidden]{display:none}
+  #mikLeiste .st{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+  #mikLeiste .zw{flex:1;min-width:0;color:var(--mut,#7f8b9c);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #mikLeiste button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 11px;font-family:var(--mono);font-weight:700;font-size:13px;white-space:nowrap}
+  #mikLeiste button.ok{background:var(--gold);border-color:var(--gold);color:#000}
+  .themaBox .tl{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-muted);margin:10px 0 6px}
+  .themaBox .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .themaBox .chips button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 11px;font-family:var(--mono);font-size:13px;font-weight:700}
+  .themaBox .chips button.an{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;color:var(--gold)}
+  .themaBox .chips i{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid #8888}
+  .themaBox .hz{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--ink-muted)}
+  .themaBox .hz input{flex:1;accent-color:var(--gold)}
+  #themaMenue{position:fixed;right:10px;top:62px;z-index:30;width:min(330px,calc(100vw - 20px));background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px;box-shadow:0 14px 40px #0009}
+  #themaMenue .mk{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-weight:800;letter-spacing:.06em}
+  #themaMenue .mk button{border:0;background:none;color:var(--ink);font-size:18px}
 </style>
 </head>
 <body>
@@ -283,8 +323,9 @@
   <div class="marke">KALENDER<b>.</b><small id="markeUnter">KOMPASS DARK</small></div>
   <div class="tabs"><button data-s="sKalender" class="an">Kalender</button><button data-s="sNotizen">Notizen</button><button data-s="sSicherung">Einstellungen</button></div>
   <div class="theme" role="group" aria-label="Darstellung">
-    <button data-thema="dunkel" aria-pressed="false">☾<span class="w"> Dunkel</span></button><button data-thema="hell" aria-pressed="false">☀<span class="w"> Hell</span></button><button data-thema="auto" aria-pressed="false">◐<span class="w"> Auto</span></button>
+    <button data-thema="dunkel" aria-pressed="false">☾<span class="w"> Dunkel</span></button><button data-thema="hell" aria-pressed="false">☀<span class="w"> Hell</span></button><button data-thema="auto" aria-pressed="false">◐<span class="w"> Auto</span></button><button id="themaMehr" aria-pressed="false" aria-label="Weitere Farben" title="Weitere Farben">🎨</button>
   </div>
+  <div id="themaMenue" hidden></div>
 </header>
 <div id="app">
   <section class="seite an" id="sKalender">
@@ -327,8 +368,8 @@
   <section class="seite" id="sSicherung">
     <div class="kopf"><h1>Einstellungen</h1></div>
     <h2 style="margin-top:4px">Darstellung</h2>
-    <div class="seg" id="segThema" style="margin-bottom:8px"><button data-th="dunkel">☾ Dunkel</button><button data-th="hell">☀ Hell</button><button data-th="auto">◐ Auto</button></div>
-    <div class="info" style="font-size:13px">„Auto“ richtet sich nach der Einstellung deines Geräts. Den Schalter findest du auch oben rechts.</div>
+    <div class="themaBox" id="themaEinst"></div>
+    <div class="info" style="font-size:13px">„Auto“ richtet sich nach der Einstellung deines Geräts. Die Auswahl findest du auch oben rechts unter 🎨.</div>
     <h2>Sicherung</h2>
     <div class="info" id="sInfo"></div>
     <div class="reihe" style="margin-bottom:10px"><button class="knopf haupt" id="bExport">Sicherung speichern</button><button class="knopf" id="bImport">Sicherung einspielen</button></div>
@@ -546,14 +587,31 @@ document.querySelectorAll("#segModus button").forEach(b=>b.onclick=()=>{
   if(modus==="monat"||modus==="jahr"){ const d=dat(gewaehlt); sicht=new Date(d.getFullYear(),d.getMonth(),1); }
   ansichtMerken(); kalender(); });
 document.querySelectorAll("#segTage button").forEach(b=>b.onclick=()=>{ if(b.dataset.t) wTage=+b.dataset.t; else wLayout=b.dataset.l; ansichtMerken(); kalender(); });
+function themaBox(box){ const T=window.__thema; box.innerHTML="";
+  const t1=el("div",{class:"tl",text:"Farbschema"}), c1=el("div",{class:"chips"});
+  T.THEMEN.forEach(([k,n])=>{ const b=el("button",{text:n}); b.dataset.k=k; b.onclick=()=>T.setzen(k); c1.append(b); });
+  const t2=el("div",{class:"tl",text:"Helligkeit"}), r=el("input",{type:"range",min:"-30",max:"30",step:"5"}); r.value=T.anzeige.br||0;
+  const rw=el("span",{text:""}); const rz=()=>rw.textContent=(+r.value>0?"+":"")+r.value;
+  r.oninput=()=>{ T.anzeige.br=+r.value; rz(); T.setzen(); }; rz();
+  const hz=el("div",{class:"hz"},el("span",{text:"dunkler"}),r,el("span",{text:"heller"}),rw);
+  const t3=el("div",{class:"tl",text:"Akzentfarbe"}), c3=el("div",{class:"chips"});
+  const AN={gold:"Gold",blau:"Blau",gruen:"Grün",lila:"Lila",orange:"Orange",rot:"Rot"};
+  Object.keys(T.AKZENTE).forEach(k=>{ const i=el("i"); i.style.background=T.AKZENTE[k][0]; const b=el("button",{},i,AN[k]); b.dataset.a=k; b.onclick=()=>{ T.anzeige.ak=k; T.setzen(); }; c3.append(b); });
+  const zr=el("button",{class:"knopf",text:"Zurücksetzen",style:"margin-top:12px"}); zr.onclick=()=>{ T.anzeige={br:0,ak:"gold"}; r.value=0; rz(); T.setzen("dunkel"); };
+  box.append(t1,c1,t2,hz,t3,c3,zr); }
 function themaZeigen(){
-  const w=window.__thema.wahl;
-  document.querySelectorAll("#segThema button").forEach(b=>b.classList.toggle("an",b.dataset.th===w));
-  document.querySelectorAll(".theme button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.thema===w)));
+  const T=window.__thema, w=T.wahl, grund=["dunkel","hell","auto"].includes(w);
+  document.querySelectorAll(".theme button[data-thema]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.thema===w)));
+  const m=$("themaMehr"); if(m) m.setAttribute("aria-pressed",String(!grund));
+  document.querySelectorAll(".themaBox .chips button[data-k]").forEach(b=>b.classList.toggle("an",b.dataset.k===w));
+  document.querySelectorAll(".themaBox .chips button[data-a]").forEach(b=>b.classList.toggle("an",b.dataset.a===(T.anzeige.ak||"gold")));
 }
 window.__themaZeigen=themaZeigen;
-document.querySelectorAll("#segThema button").forEach(b=>b.onclick=()=>window.__thema.setzen(b.dataset.th));
-document.querySelectorAll(".theme button").forEach(b=>b.onclick=()=>window.__thema.setzen(b.dataset.thema));
+themaBox($("themaEinst"));
+$("themaMenue").classList.add("themaBox");
+$("themaMehr").onclick=e=>{ e.stopPropagation(); const m=$("themaMenue"); if(m.hidden){ m.innerHTML=""; const k=el("div",{class:"mk"},el("span",{text:"🎨 DARSTELLUNG"}),el("button",{text:"✕","aria-label":"Schließen",onclick:()=>{m.hidden=true}})); const inn=el("div"); themaBox(inn); m.append(k,...inn.childNodes); m.hidden=false; themaZeigen(); } else m.hidden=true; };
+document.addEventListener("click",e=>{ const m=$("themaMenue"); if(!m.hidden&&!m.contains(e.target)&&e.target.id!=="themaMehr") m.hidden=true; });
+document.querySelectorAll(".theme button[data-thema]").forEach(b=>b.onclick=()=>window.__thema.setzen(b.dataset.thema));
 themaZeigen();
 $("bHeute").onclick=()=>{ sicht=new Date(); sicht.setDate(1); gewaehlt=heute(); mmSicht=null; kalender(); };
 $("bTermin2").onclick=()=>terminForm(null);
@@ -671,6 +729,49 @@ document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{
   if(b.dataset.s==="sNotizen")notizen(); if(b.dataset.s==="sSicherung")sicherungInfo(); if(b.dataset.s==="sKalender")kalender(); window.scrollTo(0,0); });
 kalender(); pruefen();
 window.__k={D:()=>D,findetStatt,feiertag};
+})();
+
+/* ===== Mikrofon: Sprechen statt Schreiben (Pause / Weiter / Fertig) ===== */
+(function(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return;
+  const leiste=document.createElement("div"); leiste.id="mikLeiste"; leiste.hidden=true;
+  leiste.innerHTML='<span class="st" id="mikSt">● Aufnahme</span><span class="zw" id="mikZw">Sprich jetzt …</span><button type="button" id="mikPause">⏸ Pause</button><button type="button" class="ok" id="mikFertig">✓ Fertig</button>';
+  document.body.append(leiste);
+  const st=leiste.querySelector("#mikSt"), zw=leiste.querySelector("#mikZw"), bP=leiste.querySelector("#mikPause"), bF=leiste.querySelector("#mikFertig");
+  let rec=null, feld=null, knopf=null, zustand="aus"; // aus | an | pause
+  function einfuegen(text){ if(!feld||!text) return; text=text.trim(); if(!text) return;
+    const a=feld.selectionStart??feld.value.length, e=feld.selectionEnd??a, vor=feld.value.slice(0,a), nach=feld.value.slice(e);
+    let t=text; if(vor && !/[\s\n]$/.test(vor)) t=" "+t;
+    if(!vor.trim() || /[.!?]\s*$/.test(vor)) t=t.replace(/^(\s*)(\S)/,(m,w,c)=>w+c.toUpperCase());
+    feld.value=vor+t+nach; const pos=(vor+t).length; try{feld.setSelectionRange(pos,pos)}catch(_){}
+    feld.dispatchEvent(new Event("input",{bubbles:true})); }
+  function anzeigen(){ leiste.hidden=zustand==="aus";
+    document.querySelectorAll(".mik").forEach(b=>{ b.classList.toggle("an",b===knopf&&zustand==="an"); b.classList.toggle("pause",b===knopf&&zustand==="pause"); b.textContent=(b===knopf&&zustand==="an")?"⏸":"🎙️"; });
+    st.textContent=zustand==="an"?"● Aufnahme":"⏸ Pause"; leiste.style.borderLeftColor=zustand==="an"?"var(--red)":"var(--gold)";
+    bP.textContent=zustand==="an"?"⏸ Pause":"🎙️ Weiter"; if(zustand==="pause") zw.textContent="Pausiert – tippe auf „Weiter“"; }
+  function starten(){ if(rec) try{rec.abort()}catch(_){}
+    rec=new SR(); rec.lang="de-DE"; rec.interimResults=true; rec.continuous=false;
+    rec.onresult=ev=>{ let zwischen=""; for(let i=ev.resultIndex;i<ev.results.length;i++){ const r=ev.results[i]; if(r.isFinal) einfuegen(r[0].transcript); else zwischen+=r[0].transcript; } zw.textContent=zwischen||"Sprich weiter …"; };
+    rec.onerror=ev=>{ if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){ zustand="aus"; anzeigen(); alarm("Mikrofon ist nicht erlaubt – bitte in den Browser-Einstellungen freigeben."); } };
+    rec.onend=()=>{ if(zustand==="an") setTimeout(()=>{ if(zustand==="an") try{ starten(); }catch(_){} },150); };
+    try{ rec.start(); }catch(_){}
+    zw.textContent="Sprich jetzt …"; }
+  function alarm(t){ const h=document.getElementById("hinweis"); if(h&&typeof hinweis==="function") hinweis(t); else zw.textContent=t; }
+  function stoppen(){ const r=rec; rec=null; if(r){ r.onend=null; try{r.stop()}catch(_){} } }
+  function an(f,b){ if(feld&&feld!==f){ stoppen(); } feld=f; knopf=b; zustand="an"; anzeigen(); starten(); }
+  function pause(){ zustand="pause"; stoppen(); anzeigen(); }
+  function fertig(){ zustand="aus"; stoppen(); anzeigen(); if(feld) feld.focus(); feld=null; knopf=null; }
+  window.mikStopp=()=>{ if(zustand!=="aus") fertig(); };
+  bP.onclick=()=>{ if(zustand==="an") pause(); else if(feld) an(feld,knopf); };
+  bF.onclick=fertig;
+  function ausstatten(f){ if(f.dataset.mik||f.type==="search"||f.closest("#mikLeiste")) return; f.dataset.mik="1";
+    const w=document.createElement("span"); w.className="mikWrap"; f.parentNode.insertBefore(w,f); w.append(f);
+    const b=document.createElement("button"); b.type="button"; b.className="mik"; b.textContent="🎙️"; b.title="Sprechen statt schreiben"; b.setAttribute("aria-label","Sprechen statt schreiben");
+    b.addEventListener("mousedown",e=>e.preventDefault());
+    b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); if(b===knopf&&zustand==="an") pause(); else an(f,b); };
+    w.append(b); }
+  const alle=()=>document.querySelectorAll('input[type=text],textarea').forEach(ausstatten);
+  alle(); new MutationObserver(()=>{ alle(); if(feld&&!document.body.contains(feld)) fertig(); }).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body>
