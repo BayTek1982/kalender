@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kalender</title>
+<meta name="description" content="Termine und Notizbuch.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Kalender">
+<meta property="og:description" content="Termine und Notizbuch.">
+<meta property="og:url" content="https://kalender.kompassapps.de/">
+<meta property="og:image" content="https://kalender.kompassapps.de/vorschau.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#05080d">
 <script>
 /* Darstellung (wie Coin-Scanner/Live-Chart): Auto, Hell, Dunkel, Mitternacht, Grau, Schwarz, Sepia,
@@ -774,5 +784,6 @@ window.__k={D:()=>D,findetStatt,feiertag};
   alle(); new MutationObserver(()=>{ alle(); if(feld&&!document.body.contains(feld)) fertig(); }).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<script src="kompass-start.js"></script>
 </body>
 </html>
