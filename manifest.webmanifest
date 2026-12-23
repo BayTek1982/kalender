@@ -1,11 +1,13 @@
 {
   "name": "Kalender & Notizen",
   "short_name": "Kalender",
+  "id": "./",
+  "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f1420",
-  "theme_color": "#0f1420",
+  "background_color": "#05080d",
+  "theme_color": "#05080d",
   "icons": [
     {
       "src": "icons/icon-192.png",
