@@ -1,5 +1,5 @@
 // Kalender: funktioniert auch ohne Internet (zuerst Netz, sonst gespeicherte Kopie)
-const NAME = "kalender-v6";
+const NAME = "kalender-v7";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then(c => c.addAll(["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon.svg", "kompass-start.js", "muell.js"]).catch(() => {}))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(n => n.startsWith("kalender-") && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
