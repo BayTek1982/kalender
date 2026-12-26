@@ -130,6 +130,19 @@
   .punkte{display:flex;justify-content:center;gap:3px;margin-top:3px;height:7px}
   .punkte i{width:6px;height:6px;border-radius:50%}
   .zchips,.zft{display:none}
+  /* Müllabfuhr */
+  .mz{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin-top:3px}
+  .mb{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 3px;border-radius:4px 4px 6px 6px;border:1px solid rgba(255,255,255,.35);border-top-width:3px;font:800 10px/1 var(--mono);flex:0 0 auto}
+  .mb i{display:none;font-style:normal;margin-left:1px}.mb.gross{height:26px;min-width:26px;font-size:13px;border-top-width:4px}
+  :root[data-theme=light] .mb{border-color:rgba(0,0,0,.35)}
+  .tag .mz .mb i{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .spalte .mz{padding:4px 5px 0;justify-content:flex-start}
+  .eintrag.muell{cursor:default;align-items:center}.eintrag.muell .zeit{display:flex;gap:3px;flex-wrap:wrap}
+  .muellListe{display:grid;gap:8px}.muellListe>div{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+  .seitenleiste .muellListe>div{background:var(--panel)}
+  .muellListe>div>b{flex:1;min-width:0}.seitenleiste .muellListe .inT{display:none}.seitenleiste .muellListe>div>b{white-space:nowrap}.muellListe span.wann{color:var(--ink-soft);font-size:13.5px;text-align:right}.muellListe .bald .wann{color:var(--gold);font-weight:700}
+  .tourWahl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.tourWahl label{font-size:11.5px}
+  @media(max-width:420px){.tourWahl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
   /* ===== Termine / Karten ===== */
   h2{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-muted);margin:20px 2px 10px}
@@ -387,6 +400,8 @@
   @media(min-width:1000px){ .tag .zfer{display:block;margin:2px 2px 0} .extra .knopf{min-height:48px} }
   @media(min-width:1000px) and (max-width:1439px){ .kalLayout{grid-template-columns:270px minmax(0,1fr)} .werkzeug{flex-wrap:wrap} .werkzeug .titel{flex:1 1 auto} .ansichtZeile{width:100%} .ansichtZeile #segModus{min-width:240px} .tag{min-height:max(90px,calc((100vh - 280px)/6))} }
   @media(min-width:1700px){ .kalLayout{grid-template-columns:350px minmax(0,1fr);gap:26px} .zchips span{font-size:13.5px} .jahr{grid-template-columns:repeat(6,minmax(0,1fr))} #sNotizen{max-width:1700px;margin:0 auto} }
+  @media(min-width:600px){ .tag .mz{justify-content:flex-start} }
+  @media(min-width:1000px){ .tag .mz{justify-content:flex-start} .tag .mz .mb,.spalte .mz .mb{height:20px;font-size:11px;padding:0 6px} .tag .mb b,.spalte .mb b{display:none} .tag .mb i,.spalte .mb i{display:inline} }
 </style>
 </head>
 <body>
@@ -408,6 +423,7 @@
         <div class="tagKopf" style="margin:0 0 10px"><h2 id="sTagTitel" style="margin:0"></h2><button class="knopf haupt" id="bTermin2" style="min-height:34px;padding:6px 11px;font-size:13px">+ Termin</button></div>
         <div id="sTagListe"></div>
       </div>
+      <div class="karte" id="sMuellKarte" style="--k:var(--green)"><h2>🗑️ Nächste Abfuhr</h2><div class="muellListe" id="sMuell"></div></div>
       <div class="karte"><h2>Nächste Termine</h2><div id="sNaechste"></div></div>
     </aside>
     <div class="kalHaupt">
@@ -426,6 +442,8 @@
       <div class="nurHandy">
         <div class="tagKopf"><h2 id="tagTitel"></h2><button class="knopf haupt" id="bTermin">+ Termin</button></div>
         <div id="tagListe"></div>
+        <h2 id="muellTitel">🗑️ Nächste Abfuhr</h2>
+        <div class="muellListe" id="muellHandy"></div>
         <h2>Nächste Termine</h2>
         <div id="naechste"></div>
       </div>
@@ -446,6 +464,14 @@
     <div class="info" style="font-size:13px">„Auto“ richtet sich nach der Einstellung deines Geräts. Die Auswahl findest du auch oben rechts unter 🎨.</div>
     <h2>Kalender</h2>
     <label class="schalter"><input type="checkbox" id="cFerien"><span>🎒 Schulferien in Bayern anzeigen (hinterlegt bis Sommer 2030)</span></label>
+    <h2 id="muellAnker">🗑️ Müllabfuhr (Markt Ergoldsbach)</h2>
+    <div class="info">
+      <label>Deine Straße<select id="mStrasse"></select></label>
+      <div class="tourWahl" id="mTouren"></div>
+      <label style="margin-top:12px">Am Vorabend erinnern<select id="mZeit"><option value="">Nicht erinnern</option><option>17:00</option><option>18:00</option><option>19:00</option><option>20:00</option><option>21:00</option></select></label>
+      <div class="reihe" style="margin-top:12px"><button class="knopf" id="mIcs">📲 In Handy-Kalender</button><button class="knopf" id="mAus">Ausschalten</button></div>
+      <div class="klein" id="mInfo" style="margin-top:10px"></div>
+    </div>
     <h2>Schichten</h2>
     <div class="info"><div id="schichtEinst"></div><div class="klein" style="margin-top:8px">Name und Uhrzeiten kannst du ändern. Das gilt für alle Schichten ab heute.</div></div>
     <h2>Sicherung</h2>
@@ -465,6 +491,7 @@
 <div id="alarm"><div><div style="font-size:40px">🔔</div><h3 id="aTitel"></h3><div id="aListe"></div><button class="knopf haupt" id="aOk" style="width:100%">OK</button></div></div>
 <div id="frage" role="dialog" aria-modal="true"><div id="frageInnen"></div></div>
 <div id="hinweis" role="status"></div>
+<script src="muell.js"></script>
 <script>
 (function(){
 "use strict";
@@ -528,7 +555,7 @@ function aendern(fn){ const d=lade(); fn(d); d.geaendert=Date.now();
 const setzen=(liste,x)=>{ const i=liste.findIndex(y=>y.id===x.id); if(i>=0)liste[i]=x; else liste.push(x); };
 const weg=(liste,id)=>{ const i=liste.findIndex(y=>y.id===id); if(i>=0) liste.splice(i,1); };
 let gefragt=false; function dauerhaft(){ if(gefragt||!navigator.storage||!navigator.storage.persist) return; gefragt=true; navigator.storage.persist().catch(()=>{}); }
-window.addEventListener("storage",e=>{ if(e.key==="kalender-daten"||e.key===null){ D=lade(); alles(); } });
+window.addEventListener("storage",e=>{ if(e.key==="kalender-muell"){ muellLesen(); muellTage={}; alles(); } if(e.key==="kalender-daten"||e.key===null){ D=lade(); alles(); } });
 
 /* ---------- Wann findet ein Termin statt? ---------- */
 function startAm(t,s){
@@ -584,6 +611,33 @@ for(let j=2026;j<2030;j++){ const d=new Date(j,10,22,12); while(d.getDay()!==3) 
 let ferienAn=true;
 const ferien=s=>{ if(!ferienAn) return null; const f=FERIEN.find(f=>s>=f[1]&&s<=f[2]); return f?f[0]:null; };
 
+/* ---------- Müllabfuhr ---------- */
+const MART={rest:["Restmüll","R","#1d1f24","#fff"],bio:["Biotonne","B","#8b4a14","#fff"],gelb:["Gelber Sack","G","#fbe122","#1b1505"],papier:["Papiertonne","P","#1f8f3a","#fff"]}, MK=Object.keys(MART);
+let MW=null; // {t:"CCEA", strasse, zeit:"18:00"|"", seit}
+function muellLesen(){ try{ const j=JSON.parse(localStorage.getItem("kalender-muell")); MW=j&&/^[A-E]{4}$/.test(j.t)?{t:j.t,strasse:String(j.strasse||""),zeit:istZeit(j.zeit)?j.zeit:"",seit:+j.seit||0}:null; }catch(e){ MW=null; } }
+function muellSetzen(w){ let ok=true; try{ if(w) localStorage.setItem("kalender-muell",JSON.stringify(Object.assign({},w,{seit:Date.now()}))); else localStorage.removeItem("kalender-muell"); }catch(e){ ok=false; } muellLesen(); muellTage={}; kalender(); muellEinst(); if(!ok) hinweis("⚠️ NICHT gespeichert – der Speicher ist voll oder gesperrt."); return ok; }
+let muellTage={};
+function muellAm(s){ if(!MW||!window.MUELL) return []; const j=s.slice(0,4); 
+  if(!muellTage[j]){ const m=muellTage[j]={}, p=MUELL.plan[j]; if(p) MK.forEach((k,i)=>String(p[k][MW.t[i]]||"").split(" ").filter(Boolean).forEach(x=>(m[x]=m[x]||[]).push(k))); }
+  return muellTage[j][s.slice(5,7)+s.slice(8,10)]||[]; }
+const muellText=l=>l.map(k=>MART[k][0]).join(" und ");
+function mBild(k,gross){ const b=el("span",{class:"mb"+(gross?" gross":""),title:MART[k][0]},el("b",{text:MART[k][1]}),el("i",{text:MART[k][0]})); b.style.background=MART[k][2]; b.style.color=MART[k][3]; return b; }
+function mZeile(s){ const l=muellAm(s); return l.length?el("div",{class:"mz"},...l.map(k=>mBild(k))):null; }
+function mEintrag(s){ const l=muellAm(s); if(!l.length) return null; return el("div",{class:"eintrag muell"},el("div",{class:"zeit"},...l.map(k=>mBild(k,true))),el("div",{},el("b",{text:muellText(l)}),el("p",{text:"Am Vorabend rausstellen"}))); }
+function muellNaechste(){ [["muellHandy","muellTitel"],["sMuell","sMuellKarte"]].forEach(([id,kopf])=>{ const b=$(id); b.innerHTML=""; $(kopf).hidden=false;
+    if(!MW){ b.append(el("div",{},el("b",{text:"Müllabfuhr in Ergoldsbach anzeigen",style:"font-weight:600"}),el("button",{class:"knopf",type:"button",text:"Einrichten",onclick:zuMuell}))); return; }
+    const h=heute(), r=[]; for(const k of MK) for(let i=0;i<70;i++){ const s=plus(h,i); if(muellAm(s).includes(k)){ r.push([s,k,i]); break; } }
+    r.sort((a,b)=>a[2]-b[2]).forEach(([s,k,i])=>b.append(el("div",{class:i<2?"bald":""},mBild(k,true),el("b",{text:MART[k][0]}),el("span",{class:"wann",text:i===0?"heute":i===1?"morgen":WT[dat(s).getDay()].slice(0,2)+", "+kurzDatum(s)},i<2?null:el("span",{class:"inT",text:" · in "+i+" Tagen"})))));
+    if(!r.length) b.append(el("div",{class:"leer",text:"Für die nächsten Wochen sind noch keine Abfuhrtermine hinterlegt."})); }); }
+function zuMuell(){ document.querySelector('[data-s=sSicherung]').click(); setTimeout(()=>$("muellAnker").scrollIntoView({block:"start",behavior:"smooth"}),60); }
+function muellEinst(){ if(!window.MUELL) return; const sel=$("mStrasse");
+  if(!sel.options.length){ sel.append(el("option",{value:"",text:"– Straße oder Ort wählen –"})); MUELL.strassen.forEach(x=>sel.append(el("option",{value:x[0],text:x[0]}))); }
+  sel.value=MW?MW.strasse:""; if(sel.selectedIndex<0) sel.value=""; $("mZeit").value=MW?MW.zeit:"18:00"; $("mIcs").hidden=$("mAus").hidden=!MW;
+  const b=$("mTouren"); b.innerHTML=""; b.hidden=!MW; if(MW) MK.forEach((k,i)=>{ const w=el("select",{"aria-label":"Tour "+MART[k][0],onchange:e=>{ const t=MW.t.split(""); t[i]=e.target.value; muellSetzen(Object.assign({},MW,{t:t.join(""),strasse:""})); }},..."ABCDE".split("").map(x=>el("option",{value:x,text:"Tour "+x}))); w.value=MW.t[i]; b.append(el("label",{text:MART[k][0]},w)); });
+  const J=Object.keys(MUELL.plan); $("mInfo").textContent="Hinterlegt: "+J.join(", ")+", nach dem Abfuhrkalender des Landratsamts Landshut, mit allen Feiertags-Verschiebungen. Deine Auswahl bleibt nur auf diesem Gerät. „In Handy-Kalender“ trägt alle Termine mit Erinnerung in den Kalender deines Handys ein. Das klingelt auch, wenn diese App zu ist."; }
+function muellIcs(){ const h=heute(), T=[]; for(let i=0;i<420;i++){ const s=plus(h,i), l=muellAm(s); if(l.length) T.push(icsText({id:"muell-"+s,titel:"🗑️ "+muellText(l),datum:s,zeit:"",ende:"",bis:"",wdh:"nie",wdhBis:"",aus:[],erinn:MW.zeit?"t1":"keine",erinnZeit:MW.zeit||"18:00",notiz:"Am Vorabend rausstellen"})); }
+  if(!T.length) return hinweis("Keine kommenden Termine hinterlegt"); const kopf=T[0].slice(0,T[0].indexOf("BEGIN:VEVENT")); laden("muellabfuhr-ergoldsbach.ics",kopf+T.map(t=>t.slice(t.indexOf("BEGIN:VEVENT"),t.indexOf("END:VCALENDAR"))).join("")+"END:VCALENDAR\r\n","text/calendar"); hinweis(T.length+" Abfuhrtage gespeichert – Datei antippen"); }
+
 /* ---------- Kalender ---------- */
 let sicht=new Date(), gewaehlt=heute(), letzterTag=heute(), modus="monat", wTage=7, wLayout="spalten", schichtAn=false, schichtWahl="F"; sicht=new Date(sicht.getFullYear(),sicht.getMonth(),1);
 try{ const a=JSON.parse(localStorage.getItem("kalender-ansicht")); if(a){ if(["woche","monat","jahr"].includes(a.modus)) modus=a.modus; if([3,5,7].includes(a.tage)) wTage=a.tage; if(a.layout==="liste") wLayout="liste"; if(a.ferien===false) ferienAn=false; } }catch(e){}
@@ -605,6 +659,7 @@ function spaltenZeigen(mo,a,b,h){
       el("div",{class:"skopf"},el("small",{text:(wTage===3?WT[d.getDay()]:WT[d.getDay()].slice(0,2))}),el("b",{text:d.getDate()})));
     if(f) sp.append(el("div",{class:"chip feier",text:f,onclick:e=>e.stopPropagation()}));
     if(fe&&(i===0||ferien(plus(s,-1))!==fe)) sp.append(el("div",{class:"zfer",text:"🎒 "+(wTage===7&&innerWidth<1300?"Ferien":fe)}));
+    const mz=mZeile(s); if(mz) sp.append(mz);
     amTag(s).forEach(e=>sp.append(chip(e,wTage===3||innerWidth>1300)));
     sp.append(el("div",{class:"splus",text:"+"})); g.append(sp);
   }
@@ -622,8 +677,9 @@ function wocheZeigen(){
     const kopf=el("div",{class:"wkopf",onclick:()=>zumTag(s)},
       el("b",{text:(s===h?"Heute":WT[d.getDay()])}), el("span",{class:"wd",text:d.getDate()+". "+MON[d.getMonth()].slice(0,3)+"."}), f?el("span",{class:"ft",text:"🎉 "+f}):fe?el("span",{class:"fe",text:"🎒 "+fe}):null, plusK);
     const tag=el("div",{class:kl.join(" ")},kopf);
+    const me=mEintrag(s); if(me) tag.append(me);
     liste.forEach(e=>tag.append(karte(e)));
-    if(!liste.length) tag.append(el("div",{class:"wleer",text:"Keine Termine"}));
+    if(!liste.length&&!me) tag.append(el("div",{class:"wleer",text:"Keine Termine"}));
     box.append(tag);
   }
 }
@@ -637,7 +693,7 @@ function jahrZeigen(){
     for(let i=(new Date(j,m,1).getDay()+6)%7;i>0;i--) g.append(el("span"));
     const n=letzter(j,m+1);
     for(let d=1;d<=n;d++){ const s=j+"-"+p2(m+1)+"-"+p2(d), l=amTag(s), frei=arbeitsfrei(s), so=new Date(j,m,d).getDay()===0, fe=ferien(s);
-      const z=el("span",{class:"d"+(so||frei?" rot":"")+(frei?" ft":"")+(fe?" fer":"")+(s===h?" heute":""),text:d,title:[feiertag(s),fe,...l.map(e=>e.t.titel)].filter(Boolean).join(" · ")||null});
+      const z=el("span",{class:"d"+(so||frei?" rot":"")+(frei?" ft":"")+(fe?" fer":"")+(s===h?" heute":""),text:d,title:[feiertag(s),fe,muellText(muellAm(s)),...l.map(e=>e.t.titel)].filter(Boolean).join(" · ")||null});
       if(l.length) z.style.background=(l.find(e=>!e.t.schicht)||l[0]).t.farbe+"66"; g.append(z); }
     box.append(el("div",{class:"mon"+(aktuell?" aktuell":""),tabindex:"0",role:"button","aria-label":MON[m]+" "+j+" öffnen",onclick:()=>zumTag(aktuell?h:j+"-"+p2(m+1)+"-01")},kopf,g));
   }
@@ -669,19 +725,20 @@ function kalenderAnsicht(){
     const zc=el("div",{class:"zchips"}), max=liste.length>3?2:3;
     liste.slice(0,max).forEach(e=>{ const z=chipZeit(e), c=el("span",{class:(e.i>0?"fort":"")+(e.t.schicht?" schicht":""),title:zeitText(e)+" "+e.t.titel,onclick:x=>{ if(schichtAn) return; x.stopPropagation(); gewaehlt=s; terminForm(e.t,e.s0); }},z?el("i",{text:z}):null,document.createTextNode(chipTitel(e))); c.style.borderLeftColor=e.t.farbe; zc.append(c); });
     if(liste.length>max) zc.append(el("em",{text:"+ "+(liste.length-max)+" weitere"}));
-    g.append(el("div",{class:kl.join(" "),tabindex:"0",role:"button","data-tag":s,"aria-label":langDatum(s)+(fn?", "+fn:"")+(fe?", "+fe:"")+", "+liste.length+(liste.length===1?" Termin":" Termine"),title:[fn,fe].filter(Boolean).join(" · ")||null,
+    g.append(el("div",{class:kl.join(" "),tabindex:"0",role:"button","data-tag":s,"aria-label":langDatum(s)+(fn?", "+fn:"")+(fe?", "+fe:"")+(muellAm(s).length?", Abfuhr: "+muellText(muellAm(s)):"")+", "+liste.length+(liste.length===1?" Termin":" Termine"),title:[fn,fe].filter(Boolean).join(" · ")||null,
       onclick:()=>{ if(schichtAn) return schichtSetzen(s); gewaehlt=s; if(d.getMonth()!==m){ sicht=new Date(d.getFullYear(),d.getMonth(),1); mmSicht=null; } kalender(); },ondblclick:()=>{ if(schichtAn) return; gewaehlt=s; terminForm(null); }},
-      el("div",{class:"nr",text:d.getDate()}),fn?el("div",{class:"zft",text:fn}):null,fe&&!fn&&(i%7===0||d.getDate()===1||ferien(plus(s,-1))!==fe||feiertag(plus(s,-1)))?el("div",{class:"zfer",text:"🎒 "+fe}):null,pk,zc));
+      el("div",{class:"nr",text:d.getDate()}),fn?el("div",{class:"zft",text:fn}):null,fe&&!fn&&(i%7===0||d.getDate()===1||ferien(plus(s,-1))!==fe||feiertag(plus(s,-1)))?el("div",{class:"zfer",text:"🎒 "+fe}):null,mZeile(s),pk,zc));
   }
   if(fokus){ const z=g.querySelector(".gewaehlt"); if(z) z.focus({preventScroll:true}); }
-  tagListeIn($("tagTitel"),$("tagListe")); naechsteIn($("naechste"));
+  tagListeIn($("tagTitel"),$("tagListe")); naechsteIn($("naechste")); muellNaechste();
 }
 function tagListeIn(tt,l){
   tt.textContent=langDatum(gewaehlt); const f=feiertag(gewaehlt), fe=ferien(gewaehlt); if(f) tt.append(el("small",{text:f}));
   l.innerHTML=""; const liste=amTag(gewaehlt);
   if(f) l.append(el("div",{class:"eintrag feier"},el("div",{class:"zeit",text:"🎉"}),el("div",{},el("b",{text:f}),el("p",{text:ftText(f)}))));
   if(fe) l.append(el("div",{class:"eintrag feier ferien"},el("div",{class:"zeit",text:"🎒"}),el("div",{},el("b",{text:fe}))));
-  if(!liste.length&&!f) l.append(el("div",{class:"leer",text:"Keine Termine an diesem Tag."}));
+  const me=mEintrag(gewaehlt); if(me) l.append(me);
+  if(!liste.length&&!f&&!me) l.append(el("div",{class:"leer",text:"Keine Termine an diesem Tag."}));
   liste.forEach(e=>l.append(karte(e)));
 }
 function naechsteIn(n,max){
@@ -701,7 +758,7 @@ function seitenleiste(){
   const hk=$("heuteKarte"); hk.innerHTML="";
   hk.append(el("div",{class:"label",text:"Heute"}),
     el("div",{class:"heuteGross"},el("b",{text:d.getDate()}),el("div",{},document.createTextNode(WT[d.getDay()]),el("small",{text:MON[d.getMonth()]+" "+d.getFullYear()+" · KW "+kw(h)}))),
-    el("div",{class:"heuteInfo"},el("span",{class:"pille gold",text:anz===0?"KEINE TERMINE":anz===1?"1 TERMIN":anz+" TERMINE"}),sch?el("span",{class:"pille",text:"🏭 "+sch.t.titel}):null,f?el("span",{class:"pille rot",text:"🎉 "+f}):null,fe?el("span",{class:"pille gruen",text:"🎒 "+fe}):null));
+    el("div",{class:"heuteInfo"},el("span",{class:"pille gold",text:anz===0?"KEINE TERMINE":anz===1?"1 TERMIN":anz+" TERMINE"}),sch?el("span",{class:"pille",text:"🏭 "+sch.t.titel}):null,f?el("span",{class:"pille rot",text:"🎉 "+f}):null,fe?el("span",{class:"pille gruen",text:"🎒 "+fe}):null,muellAm(h).length?el("span",{class:"pille",text:"🗑️ "+muellText(muellAm(h))}):null,muellAm(plus(h,1)).length?el("span",{class:"pille gold",text:"🗑️ MORGEN: "+muellText(muellAm(plus(h,1)))}):null)); muellNaechste();
   // Mini-Monat
   if(!mmSicht){ const g=dat(gewaehlt); mmSicht=new Date(g.getFullYear(),g.getMonth(),1); }
   const j=mmSicht.getFullYear(), m=mmSicht.getMonth(), mm=$("miniMonat"); mm.innerHTML="";
@@ -923,9 +980,12 @@ function sicherungInfo(){
   const erlaubt=("Notification" in window)?Notification.permission:"fehlt";
   $("eInfo").innerHTML=""; $("eInfo").append(document.createTextNode("Die Erinnerung klingelt, solange diese App geöffnet ist (auch im Hintergrund, wenn das Handy sie nicht beendet hat). War die App ganz geschlossen, zeigt sie dir verpasste Erinnerungen beim nächsten Öffnen. Für wichtige Termine tippe im Termin auf „📲 In Handy-Kalender“. Dann erinnert dich der Kalender deines Handys zuverlässig."),document.createElement("br"),
     el("b",{text:"Benachrichtigungen: "+(erlaubt==="granted"?"erlaubt":erlaubt==="denied"?"blockiert (in den Browser-Einstellungen ändern)":erlaubt==="fehlt"?"auf diesem Gerät nicht möglich":"noch nicht erlaubt")}));
-  $("bErlauben").hidden=erlaubt!=="default"; $("cFerien").checked=ferienAn; $("sTageWahl").value=String(sichTage); schichtEinst();
+  muellEinst(); $("bErlauben").hidden=erlaubt!=="default"; $("cFerien").checked=ferienAn; $("sTageWahl").value=String(sichTage); schichtEinst();
   if(navigator.storage&&navigator.storage.persisted) navigator.storage.persisted().then(j=>{ $("pInfo").textContent=j?"🔒 Der Browser löscht deine Daten nicht von selbst.":"Der Browser könnte deine Daten bei Platzmangel löschen. Installiere die App auf dem Startbildschirm und speichere regelmäßig eine Sicherung."; }).catch(()=>{});
 }
+$("mStrasse").onchange=e=>{ const x=MUELL.strassen.find(y=>y[0]===e.target.value); if(!x) return muellEinst(); if(muellSetzen({t:x[1],strasse:x[0],zeit:MW?MW.zeit:$("mZeit").value})) hinweis("Müllabfuhr für "+x[0]+" ist im Kalender"); };
+$("mZeit").onchange=e=>{ if(MW&&muellSetzen(Object.assign({},MW,{zeit:e.target.value}))) hinweis(e.target.value?"Erinnerung am Vorabend um "+e.target.value+" Uhr":"Keine Erinnerung an die Abfuhr"); };
+$("mIcs").onclick=muellIcs; $("mAus").onclick=()=>{ const a=MW; if(muellSetzen(null)) hinweis("Müllabfuhr ausgeschaltet",{text:"Rückgängig",fn:()=>muellSetzen(a)}); };
 $("cFerien").onchange=e=>{ ferienAn=e.target.checked; ansichtMerken(); kalender(); };
 $("sTageWahl").onchange=e=>{ sichTage=+e.target.value; try{ localStorage.setItem("kalender-sicherung-tage",sichTage); localStorage.removeItem("kalender-sicherung-spaeter"); }catch(x){} banner(); };
 function exportieren(){ D=lade(); laden("kalender-sicherung-"+heute()+".json",JSON.stringify({app:"kalender",version:2,termine:D.termine,notizen:D.notizen,einst:D.einst},null,1),"application/json");
@@ -975,6 +1035,9 @@ function pruefen(){
       if(jetzt<ab) continue; const verpasst=jetzt>schluss; if(verpasst&&!(zuletzt&&ab>zuletzt)) continue;
       d.gemeldet[key]=1; const tg=s===h?"Heute":s===plus(h,1)?"Morgen":s===plus(h,-1)?"Gestern":langDatum(s);
       neu.push({key,titel:t.titel,notiz:t.notiz,verpasst,text:tg+(t.zeit?" um "+t.zeit+" Uhr":" (ganztags)")}); } }
+  if(MW&&MW.zeit) for(let i=0;i<2;i++){ const s=plus(h,i), l=muellAm(s), key="muell|"+s; if(!l.length||d.gemeldet[key]) continue; // am Vorabend; bis 6 Uhr früh zählt es noch als rechtzeitig
+    const ab=new Date(plus(s,-1)+"T"+MW.zeit+":00").getTime(); if(jetzt<ab||ab<MW.seit) continue; const verpasst=jetzt>new Date(s+"T06:00:00").getTime(); if(verpasst&&!(zuletzt&&ab>zuletzt)) continue;
+    d.gemeldet[key]=1; neu.push({key,titel:"🗑️ "+muellText(l)+" rausstellen",notiz:"",verpasst,text:(i?"Abfuhr ist morgen, ":"Abfuhr ist heute, ")+langDatum(s)}); }
   try{ localStorage.setItem("kalender-zuletzt",jetzt); }catch(e){}
   if(!neu.length) return; const alt=plus(h,-10); Object.keys(d.gemeldet).forEach(k=>{ if(k.split("|")[1]<alt) delete d.gemeldet[k]; }); if(schreiben(d)) D=d;
   alarme.push(...neu); alarmZeigen(); const laut=neu.filter(a=>!a.verpasst); if(!laut.length) return;
@@ -1002,8 +1065,11 @@ document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".seite").forEach(s=>s.classList.toggle("an",s.id===b.dataset.s));
   alles(); window.scrollTo(0,0); });
 if(defekt) hinweis("Einige beschädigte Einträge wurden übersprungen");
-kalender(); pruefen();
-window.__k={D:()=>D,findetStatt,feiertag,ferien,icsText,pruefT};
+muellLesen(); // Schnell einrichten über einen Link: …/#muell=CCEA (Restmüll, Bio, Gelber Sack, Papier)
+function muellLink(){ const m=/^#muell=([A-E]{4})$/i.exec(location.hash); if(!m) return; history.replaceState(null,"",location.pathname+location.search); if(muellSetzen({t:m[1].toUpperCase(),strasse:"",zeit:MW?MW.zeit:"18:00"})) hinweis("🗑️ Müllabfuhr ist jetzt im Kalender"); }
+addEventListener("hashchange",muellLink);
+kalender(); muellLink(); pruefen();
+window.__k={muellAm,pruefen,D:()=>D,findetStatt,feiertag,ferien,icsText,pruefT};
 })();
 
 /* ===== Mikrofon: Sprechen statt Schreiben (Pause / Weiter / Fertig) ===== */
